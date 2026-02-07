@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理 - Sebastian Archive</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f4f4f7; color: #333; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; font-size: 1.2rem; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        #drop-zone { border: 2px dashed #0071e3; border-radius: 8px; padding: 30px 10px; text-align: center; color: #0071e3; background: #f0f7ff; cursor: pointer; transition: all 0.2s; }
+        #drop-zone.dragover { background: #d0e6ff; border-color: #005bb5; }
+        button#upload-btn { background: #0071e3; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 15px; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .archive-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #f0f0f0; }
+        .del-btn { color: #ff3b30; cursor: pointer; border: 1px solid #ff3b30; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; }
+        .progress-bar { height: 6px; background: #eee; border-radius: 3px; margin-top: 15px; display: none; overflow: hidden; }
+        .progress-fill { height: 100%; background: #0071e3; width: 0%; transition: width 0.1s; }
+        .file-list { font-size: 0.8rem; color: #666; max-height: 150px; overflow-y: auto; margin-top: 10px; padding: 5px; background: #fafafa; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1 style="margin:0;">后台管理 🌹</h1>
+        <a href="/" style="text-decoration:none; color:#0071e3;">查看前台 →</a>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>发布新对话</h2>
+            <div class="form-group">
+                <label>对话标题</label>
+                <input type="text" id="title" placeholder="例如：我的第N次尝试">
+            </div>
+            <div id="drop-zone">
+                <div style="font-size:1.5rem; margin-bottom:10px;">📁</div>
+                将对话文件夹拖入此处
+            </div>
+            <div id="file-info" class="file-list">等待文件...</div>
+            <div class="progress-bar" id="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            <button id="upload-btn">立即上传并发布</button>
+        </div>
+
+        <div class="card">
+            <h2>已发布列表</h2>
+            <div id="manager-list">加载中...</div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInfo = document.getElementById('file-info');
+        const uploadBtn = document.getElementById('upload-btn');
+        const progressFill = document.getElementById('progress-fill');
+        const progressBar = document.getElementById('progress-bar');
+        
+        let filesToUpload = [];
+
+        async function scanFiles(entry, path = '') {
+            if (entry.isFile) {
+                const file = await new Promise(res => entry.file(res));
+                filesToUpload.push({ file, fullPath: path + file.name });
+            } else if (entry.isDirectory) {
+                const reader = entry.createReader();
+                const entries = await new Promise(res => reader.readEntries(res));
+                for (const child of entries) {
+                    await scanFiles(child, path + entry.name + '/');
+                }
+            }
+        }
+
+        function refreshList() {
+            fetch('/api/list').then(r => r.json()).then(data => {
+                const list = document.getElementById('manager-list');
+                if(!data.length) return list.innerHTML = '<p style="color:#999;text-align:center;">暂无数据</p>';
+                list.innerHTML = data.map(item => `
+                    <div class="archive-item">
+                        <div>
+                            <div style="font-weight:bold;">${item.title}</div>
+                            <div style="font-size:0.7rem; color:#999;">路径: ${item.rootFolder}</div>
+                        </div>
+                        <div class="del-btn" onclick="deleteItem('${item.id}')">删除</div>
+                    </div>
+                `).join('');
+            });
+        }
+        window.deleteItem = (id) => { if(confirm('确定删除？')) fetch(`/api/archive/${id}`, {method:'DELETE'}).then(refreshList); };
+
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', async e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            filesToUpload = [];
+            const items = e.dataTransfer.items;
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i].webkitGetAsEntry();
+                if (item) await scanFiles(item, '');
+            }
+            fileInfo.innerHTML = `已就绪: ${filesToUpload.length} 个文件<br>\n                                  <div style="margin-top:5px;border-top:1px solid #ddd;padding-top:5px;">\n                                    <strong>路径预览:</strong><br>\n                                    ${filesToUpload.slice(0,3).map(f => f.fullPath).join('<br>')}\n                                  </div>`;
+        });
+
+        uploadBtn.addEventListener('click', () => {
+            const title = document.getElementById('title').value;
+            if(!title || !filesToUpload.length) return alert('请填写标题并拖入文件夹');
+
+            uploadBtn.disabled = true;
+            progressBar.style.display = 'block';
+
+            const formData = new FormData();
+            // 【关键】标题必须在文件之前 append
+            formData.append('title', title);
+
+            filesToUpload.forEach(item => {
+                formData.append('zipFile', item.file, item.fullPath);
+            });
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload', true);
+            xhr.upload.onprogress = e => {
+                if (e.lengthComputable) progressFill.style.width = (e.loaded/e.total*100) + '%';
+            };
+            xhr.onload = () => {
+                if (xhr.status === 200) { location.reload(); } 
+                else { alert('失败: ' + xhr.responseText); uploadBtn.disabled = false; }
+            };
+            xhr.send(formData);
+        });
+
+        refreshList();
+    </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sebastian's Archive</title>
+    <style>
+        * { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; height: 100%; font-family: -apple-system, sans-serif; overflow: hidden; }
+        .app { display: flex; height: 100%; }
+        .sidebar { width: 320px; background: #f8f9fa; border-right: 1px solid #ddd; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 20px; background: #fff; border-bottom: 1px solid #eee; }
+        .sidebar-header h1 { font-size: 1.2rem; margin: 0; color: #1d1d1f; text-align: center; }
+        .list-container { flex: 1; overflow-y: auto; }
+        .item { display: block; padding: 15px; border-bottom: 1px solid #eee; text-decoration: none; color: #333; transition: all 0.2s; cursor: pointer; }
+        .item:hover { background: #fff; border-left: 4px solid #0071e3; padding-left: 11px; }
+        .item.active { background: #eef6ff; border-left: 4px solid #0071e3; padding-left: 11px; }
+        .item-title { font-size: 0.95rem; font-weight: 600; line-height: 1.4; }
+        .item-date { font-size: 0.75rem; color: #888; margin-top: 6px; }
+        .content { flex: 1; background: #fff; display: flex; flex-direction: column; }
+        iframe { width: 100%; height: 100%; border: none; }
+        .empty-state { flex: 1; display: flex; align-items: center; justify-content: center; color: #aaa; flex-direction: column; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>🌹 Archive</h1>
+            </div>
+            <div class="list-container" id="list">
+                <p style="padding: 20px; text-align: center;">加载中...</p>
+            </div>
+        </div>
+        <div class="content" id="content-area">
+            <div class="empty-state">
+                <span style="font-size: 4rem;">🌹</span>
+                <p>请选择一个对话</p>
+            </div>
+        </div>
+    </div>
+    <script>
+        const listEl = document.getElementById('list');
+        const contentArea = document.getElementById('content-area');
+
+        function loadDoc(rootFolder, entry, el) {
+            document.querySelectorAll('.item').forEach(item => item.classList.remove('active'));
+            el.classList.add('active');
+            // 拼接路径：/archives/文件夹名/messages.html
+            contentArea.innerHTML = `<iframe src="/archives/${rootFolder}/${entry}"></iframe>`;
+        }
+
+        fetch('/api/list')
+            .then(res => res.json())
+            .then(data => {
+                if (!data || data.length === 0) {
+                    listEl.innerHTML = '<p style="padding:20px;text-align:center;color:#888;">暂无档案</p>';
+                    return;
+                }
+                listEl.innerHTML = data.map(item => `
+                    <div class="item" onclick="loadDoc('${item.rootFolder}', '${item.entry || 'messages.html'}', this)">
+                        <div class="item-title">${item.title}</div>
+                        <div class="item-date">${item.date}</div>
+                    </div>
+                `).join('');
+            });
+    </script>
+</body>
+</html>

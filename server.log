@@ -1,0 +1,22 @@
+Archive server running at http://0.0.0.0:3001
+[0mPOST /api/upload [32m200[0m 42.412 ms - 11[0m
+[0mGET /admin.html [36m304[0m 2.434 ms - -[0m
+[0mGET /api/list [32m200[0m 1.851 ms - 135[0m
+[0mPOST /api/upload [32m200[0m 42.824 ms - 11[0m
+[0mGET /admin.html [36m304[0m 0.821 ms - -[0m
+[0mGET /api/list [32m200[0m 1.248 ms - 259[0m
+[0mGET / [32m200[0m 2.213 ms - 3351[0m
+[0mGET /api/list [36m304[0m 0.881 ms - -[0m
+[0mGET /archives/Archive_1770452142853/messages.html [33m404[0m 2.213 ms - 183[0m
+[0mGET /archives/Archive_1770452058970/messages.html [33m404[0m 1.135 ms - 183[0m
+[0mGET /archives/Archive_1770452142853/messages.html [33m404[0m 0.888 ms - 183[0m
+[0mGET /admin.html [36m304[0m 1.261 ms - -[0m
+[0mGET /api/list [36m304[0m 1.661 ms - -[0m
+[0mPOST /api/upload [32m200[0m 43.850 ms - 11[0m
+[0mGET /admin.html [36m304[0m 0.914 ms - -[0m
+[0mGET /api/list [32m200[0m 0.941 ms - 383[0m
+[0mGET / [36m304[0m 0.564 ms - -[0m
+[0mGET /api/list [36m304[0m 0.922 ms - -[0m
+[0mGET /archives/Archive_1770452308899/messages.html [33m404[0m 0.910 ms - 183[0m
+[0mGET /archives/Archive_1770452142853/messages.html [33m404[0m 0.965 ms - 183[0m
+[0mGET /archives/Archive_1770452308899/messages.html [33m404[0m 0.927 ms - 183[0m
